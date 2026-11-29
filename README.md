@@ -41,7 +41,7 @@ Each service reads a TOML file. Pass a different one with `--config PATH`, for e
 | `interval_seconds` | Seconds between two sent events |
 | `endpoint_url` | URL the events are POSTed to |
 | `events_file` | Path to the JSON array of events to choose from |
-| `max_backoff_seconds` | Longest wait before resending an event the consumer rejected with `429` or `503` (default `30`) |
+| `max_backoff_seconds` | Longest wait before resending an event the consumer rejected with `429` or `503`, or that got no response (default `30`) |
 
 `config/consumer.toml`
 
