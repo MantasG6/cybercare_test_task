@@ -121,7 +121,7 @@ def test_run_should_resend_same_event_with_same_key_after_capped_retry_after_whe
     responses = [
         httpx2.Response(429, headers={"Retry-After": "3"}),
         httpx2.Response(503, headers={"Retry-After": "60"}),
-        httpx2.Response(202),
+        httpx2.Response(201),
     ]
 
     with pytest.raises(StopLoop):
@@ -152,7 +152,7 @@ def test_run_should_return_to_interval_with_new_event_and_key_when_resend_succee
     chosen = iter(EVENTS)
     monkeypatch.setattr(sender.random, "choice", lambda events: next(chosen))
     sent = []
-    responses = [httpx2.Response(429), httpx2.Response(429), httpx2.Response(202), httpx2.Response(202)]
+    responses = [httpx2.Response(429), httpx2.Response(429), httpx2.Response(201), httpx2.Response(201)]
 
     with pytest.raises(StopLoop):
         run(client_responding(responses, sent), URL, EVENTS, 5, 30)
