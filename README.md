@@ -19,7 +19,7 @@ make run       # start MongoDB, the consumer and the propagator
 ```
 
 `make run` starts MongoDB in Docker, then runs both services side by side. Press Ctrl+C to stop them; `docker compose down` stops MongoDB.
-The propagator may log one failed send at startup if the consumer is not listening yet. It keeps going.
+If the consumer is not listening yet, the propagator logs the failed send and resends the same event with backoff until it is accepted.
 
 Other targets:
 
