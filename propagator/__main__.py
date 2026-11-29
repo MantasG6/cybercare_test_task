@@ -2,7 +2,7 @@ import argparse
 import logging
 import tomllib
 
-import httpx
+import httpx2
 
 from propagator.events import load_events
 from propagator.sender import run
@@ -17,7 +17,7 @@ def main() -> None:
         config = tomllib.load(f)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    with httpx.Client() as client:
+    with httpx2.Client() as client:
         run(
             client,
             config["endpoint_url"],
