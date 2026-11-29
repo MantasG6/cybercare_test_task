@@ -3,29 +3,29 @@ import random
 import time
 import uuid
 
-import httpx
+import httpx2
 
 logger = logging.getLogger(__name__)
 
 BACKOFF_STATUSES = {429, 503}
 
 
-def send_event(client: httpx.Client, url: str, event: dict, idempotency_key: str) -> httpx.Response | None:
+def send_event(client: httpx2.Client, url: str, event: dict, idempotency_key: str) -> httpx2.Response | None:
     """Send one event. Return the response, or None if no response came back."""
     try:
         response = client.post(url, json=event, headers={"Idempotency-Key": idempotency_key})
         response.raise_for_status()
-    except httpx.HTTPStatusError as error:
+    except httpx2.HTTPStatusError as error:
         logger.warning("Failed to send %s: %s", event, error)
         return error.response
-    except httpx.HTTPError as error:
+    except httpx2.HTTPError as error:
         logger.warning("Failed to send %s: %s", event, error)
         return None
     logger.info("Sent %s", event)
     return response
 
 
-def backoff_seconds(response: httpx.Response | None, interval: float, rejections: int, max_backoff: float) -> float:
+def backoff_seconds(response: httpx2.Response | None, interval: float, rejections: int, max_backoff: float) -> float:
     retry_after = response.headers.get("Retry-After", "") if response is not None else ""
     if retry_after.isascii() and retry_after.isdigit():
         seconds, reason = int(retry_after), "Retry-After"
@@ -37,7 +37,7 @@ def backoff_seconds(response: httpx.Response | None, interval: float, rejections
     return seconds
 
 
-def run(client: httpx.Client, url: str, events: list[dict], interval: float, max_backoff: float) -> None:
+def run(client: httpx2.Client, url: str, events: list[dict], interval: float, max_backoff: float) -> None:
     next_send = time.monotonic()
     rejections = 0
     while True:

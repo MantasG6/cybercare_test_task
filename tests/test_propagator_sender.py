@@ -1,7 +1,7 @@
 import json
 import uuid
 
-import httpx
+import httpx2
 import pytest
 
 from propagator import sender
@@ -26,15 +26,15 @@ def client_responding(responses, sent):
         sent.append(request)
         return next(responses)
 
-    return httpx.Client(transport=httpx.MockTransport(handler))
+    return httpx2.Client(transport=httpx2.MockTransport(handler))
 
 
 def client_returning(status_code, sent):
     def handler(request):
         sent.append(request)
-        return httpx.Response(status_code)
+        return httpx2.Response(status_code)
 
-    return httpx.Client(transport=httpx.MockTransport(handler))
+    return httpx2.Client(transport=httpx2.MockTransport(handler))
 
 
 class FakeClock:
@@ -75,9 +75,9 @@ def test_run_should_post_random_event_from_list_when_interval_elapses(clock):
 def slow_client(clock, seconds):
     def handler(request):
         clock.now += seconds
-        return httpx.Response(201)
+        return httpx2.Response(201)
 
-    return httpx.Client(transport=httpx.MockTransport(handler))
+    return httpx2.Client(transport=httpx2.MockTransport(handler))
 
 
 def test_run_should_shorten_wait_when_request_takes_time(clock):
@@ -111,17 +111,17 @@ def test_send_event_should_not_raise_when_response_is_error_status():
 
 def test_send_event_should_not_raise_when_connection_fails():
     def handler(request):
-        raise httpx.ConnectError("refused")
+        raise httpx2.ConnectError("refused")
 
-    send_event(httpx.Client(transport=httpx.MockTransport(handler)), URL, EVENTS[0], KEY)
+    send_event(httpx2.Client(transport=httpx2.MockTransport(handler)), URL, EVENTS[0], KEY)
 
 
 def test_run_should_resend_same_event_with_same_key_after_capped_retry_after_when_rejected(clock):
     sent = []
     responses = [
-        httpx.Response(429, headers={"Retry-After": "3"}),
-        httpx.Response(503, headers={"Retry-After": "60"}),
-        httpx.Response(202),
+        httpx2.Response(429, headers={"Retry-After": "3"}),
+        httpx2.Response(503, headers={"Retry-After": "60"}),
+        httpx2.Response(202),
     ]
 
     with pytest.raises(StopLoop):
@@ -135,10 +135,10 @@ def test_run_should_resend_same_event_with_same_key_after_capped_retry_after_whe
 def test_run_should_double_wait_up_to_cap_when_rejected_without_usable_retry_after(clock):
     clock.stop_after = 4
     responses = [
-        httpx.Response(429),
-        httpx.Response(503, headers={"Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT"}),
-        httpx.Response(429),
-        httpx.Response(503),
+        httpx2.Response(429),
+        httpx2.Response(503, headers={"Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT"}),
+        httpx2.Response(429),
+        httpx2.Response(503),
     ]
 
     with pytest.raises(StopLoop):
@@ -152,7 +152,7 @@ def test_run_should_return_to_interval_with_new_event_and_key_when_resend_succee
     chosen = iter(EVENTS)
     monkeypatch.setattr(sender.random, "choice", lambda events: next(chosen))
     sent = []
-    responses = [httpx.Response(429), httpx.Response(429), httpx.Response(202), httpx.Response(202)]
+    responses = [httpx2.Response(429), httpx2.Response(429), httpx2.Response(202), httpx2.Response(202)]
 
     with pytest.raises(StopLoop):
         run(client_responding(responses, sent), URL, EVENTS, 5, 30)
@@ -179,10 +179,10 @@ def test_run_should_resend_same_event_with_same_key_after_doubling_wait_when_no_
 
     def handler(request):
         sent.append(request)
-        raise httpx.ConnectError("refused")
+        raise httpx2.ConnectError("refused")
 
     with pytest.raises(StopLoop):
-        run(httpx.Client(transport=httpx.MockTransport(handler)), URL, EVENTS, 5, 30)
+        run(httpx2.Client(transport=httpx2.MockTransport(handler)), URL, EVENTS, 5, 30)
 
     assert clock.sleeps == [10, 20, 30]
     assert len({request.content for request in sent}) == 1
